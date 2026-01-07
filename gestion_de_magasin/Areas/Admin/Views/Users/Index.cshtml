@@ -1,0 +1,80 @@
+@model IEnumerable<gestion_de_magasin.Models.ApplicationUser>
+
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="text-primary">Gestion des Utilisateurs</h2>
+        <a href="/Admin/Users/Create" class="btn btn-success">
+            <i class="bi bi-person-plus"></i> Ajouter un employé
+        </a>
+    </div>
+
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            @TempData["Error"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            @TempData["Success"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+    @if (TempData["Warning"] != null)
+    {
+        <div class="alert alert-warning alert-dismissible fade show" role="alert">
+            @TempData["Warning"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    <table class="table table-bordered table-striped shadow-sm bg-white">
+        <thead class="table-dark">
+            <tr>
+                <th>Nom Complet</th>
+                <th>Email</th>
+                <th>Rôle Actuel</th>
+                <th>Changer le Rôle</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var user in Model)
+            {
+                <tr>
+                    <td>@user.NomComplet</td>
+                    <td>@user.Email</td>
+                    <td>
+                        <span class="badge @(user.Role == "Admin" ? "bg-danger" : "bg-primary")">
+                            @user.Role
+                        </span>
+                    </td>
+                    <td>
+                        @if (user.Email != "admin@magasin.com" && user.Role != "Client")
+                        {
+                            <form asp-action="ChangeRole" method="post" class="d-flex gap-2">
+                                <input type="hidden" name="userId" value="@user.Id" />
+                                <select name="newRole" class="form-select form-select-sm" style="width: 180px;">
+                                    <option value="StockManager" selected="@(user.Role == "StockManager")">Gestionnaire Stock</option>
+                                    <option value="Vendeur" selected="@(user.Role == "Vendeur")">Vendeur</option>
+                                </select>
+                                <button type="submit" class="btn btn-sm btn-warning">Valider</button>
+                            </form>
+                        }
+                    </td>
+                    <td>
+                        @if (user.Email != "admin@magasin.com")
+                        {
+                            <form asp-action="DeleteUser" method="post" onsubmit="return confirm('Supprimer ce compte ?');">
+                                <input type="hidden" name="id" value="@user.Id" />
+                                <button type="submit" class="btn btn-sm btn-danger">Supprimer</button>
+                            </form>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

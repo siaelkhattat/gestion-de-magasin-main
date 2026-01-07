@@ -1,0 +1,55 @@
+﻿@model gestion_de_magasin.Models.ApplicationUser
+
+<div class="container mt-4">
+    <div class="card shadow">
+        <div class="card-header bg-primary text-white">
+            <h4>Ajouter un nouvel employé</h4>
+        </div>
+        <div class="card-body">
+            @if (TempData["Error"] != null)
+            {
+                <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                    @TempData["Error"]
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            }
+            @if (TempData["Success"] != null)
+            {
+                <div class="alert alert-success alert-dismissible fade show" role="alert">
+                    @TempData["Success"]
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            }
+            <form asp-action="Create" method="post">
+                @Html.AntiForgeryToken()
+                <div class="mb-3">
+                    <label class="form-label">Nom Complet</label>
+                    <input name="nomComplet" class="form-control" required />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Email</label>
+                    <input name="email" type="email" class="form-control" required />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Mot de passe</label>
+                    <input name="password" type="password" class="form-control" required />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Rôle</label>
+                    <select name="role" class="form-select" required>
+                        <option value="">-- Sélectionner un rôle --</option>
+                        <option value="StockManager">Gestionnaire de Stock</option>
+                        <option value="Vendeur">Vendeur</option>
+                        <option value="Gerant">Gérant</option>
+                        <option value="Client">Client</option>
+                    </select>
+                    <small class="form-text text-muted">Note: Seuls les clients peuvent s'inscrire eux-mêmes. Les autres rôles doivent être créés par un administrateur.</small>
+                </div>
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-primary">Enregistrer</button>
+                    <a asp-action="Index" class="btn btn-secondary">Retour</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

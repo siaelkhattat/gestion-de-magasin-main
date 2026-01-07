@@ -1,0 +1,150 @@
+@model gestion_de_magasin.Models.Article
+
+@{
+    ViewData["Title"] = Model.Nom;
+}
+
+<div class="container mt-4">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a asp-action="Index">Accueil</a></li>
+            <li class="breadcrumb-item active" aria-current="page">@Model.Nom</li>
+        </ol>
+    </nav>
+
+    <div class="row">
+        <!-- Product Image -->
+        <div class="col-md-6 mb-4">
+            <div class="card shadow-sm">
+                @if (!string.IsNullOrEmpty(Model.ImageUrl))
+                {
+                    <img src="~/images/articles/@Model.ImageUrl" class="card-img-top" alt="@Model.Nom" style="max-height: 500px; object-fit: contain;">
+                }
+                else
+                {
+                    <div class="card-body text-center bg-light" style="height: 400px; display: flex; align-items: center; justify-content: center;">
+                        <i class="bi bi-image text-muted" style="font-size: 5rem;"></i>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <!-- Product Details -->
+        <div class="col-md-6">
+            <h1 class="display-5 fw-bold">@Model.Nom</h1>
+            <p class="lead text-muted">@Model.Categorie?.Nom</p>
+            
+            <div class="mb-3">
+                <h3 class="text-success fw-bold">@Model.Prix.ToString("C")</h3>
+            </div>
+
+            <div class="mb-4">
+                <h5>Description</h5>
+                <p>@(string.IsNullOrEmpty(Model.Description) ? "Aucune description disponible." : Model.Description)</p>
+            </div>
+
+            <div class="mb-4">
+                @if (Model.Stock > 0)
+                {
+                    <span class="badge bg-success mb-2">En Stock (@Model.Stock disponibles)</span>
+                    @if (!User.Identity.IsAuthenticated || User.IsInRole("Client"))
+                    {
+                        <form asp-controller="Cart" asp-action="AddToCart" method="post" class="mt-2">
+                            <input type="hidden" name="id" value="@Model.ArticleId" />
+                            <button type="submit" class="btn btn-primary btn-lg w-100">
+                                <i class="bi bi-cart-plus me-2"></i>Ajouter au panier
+                            </button>
+                        </form>
+                    }
+                }
+                else
+                {
+                    <span class="badge bg-danger">Rupture de stock</span>
+                    <button class="btn btn-secondary btn-lg w-100 mt-2" disabled>Indisponible</button>
+                }
+            </div>
+        </div>
+    </div>
+
+    <hr class="my-5">
+
+    <!-- Reviews Section -->
+    <div class="row">
+        <div class="col-12">
+            <h3 class="mb-4"><i class="bi bi-star-fill text-warning me-2"></i>Avis Clients</h3>
+
+            <!-- Review Form (Only for Clients) -->
+            @if (User.IsInRole("Client"))
+            {
+                <div class="card shadow-sm mb-4">
+                    <div class="card-header bg-light">
+                        <h5 class="mb-0">Laisser un avis</h5>
+                    </div>
+                    <div class="card-body">
+                        <form asp-action="AddReview" method="post">
+                            <input type="hidden" name="articleId" value="@Model.ArticleId" />
+                            <div class="mb-3">
+                                <label class="form-label">Note</label>
+                                <div class="rating">
+                                    <div class="btn-group" role="group">
+                                        @for (int i = 1; i <= 5; i++)
+                                        {
+                                            <input type="radio" class="btn-check" name="rating" id="rating-@i" value="@i" required>
+                                            <label class="btn btn-outline-warning" for="rating-@i">@i <i class="bi bi-star"></i></label>
+                                        }
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="mb-3">
+                                <label for="comment" class="form-label">Commentaire</label>
+                                <textarea class="form-control" id="comment" name="comment" rows="3" required></textarea>
+                            </div>
+                            <button type="submit" class="btn btn-primary">Publier l'avis</button>
+                        </form>
+                    </div>
+                </div>
+            }
+            else if (User.Identity.IsAuthenticated && !User.IsInRole("Client"))
+            {
+                <div class="alert alert-info">
+                    Connectez-vous en tant que Client pour laisser un avis.
+                </div>
+            }
+
+            <!-- Reviews List -->
+            @if (Model.Reviews != null && Model.Reviews.Any())
+            {
+                <div class="row g-4">
+                    @foreach (var review in Model.Reviews.OrderByDescending(r => r.Date))
+                    {
+                        <div class="col-md-6">
+                            <div class="card h-100">
+                                <div class="card-body">
+                                    <div class="d-flex justify-content-between align-items-center mb-2">
+                                        <h6 class="card-subtitle text-muted">@review.User.NomComplet</h6>
+                                        <small class="text-muted">@review.Date.ToString("dd/MM/yyyy")</small>
+                                    </div>
+                                    <div class="mb-2 text-warning">
+                                        @for (int i = 0; i < review.Rating; i++)
+                                        {
+                                            <i class="bi bi-star-fill"></i>
+                                        }
+                                        @for (int i = review.Rating; i < 5; i++)
+                                        {
+                                            <i class="bi bi-star"></i>
+                                        }
+                                    </div>
+                                    <p class="card-text">@review.Comment</p>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+            else
+            {
+                <p class="text-muted text-center py-4">Aucun avis pour le moment. Soyez le premier à donner votre avis !</p>
+            }
+        </div>
+    </div>
+</div>

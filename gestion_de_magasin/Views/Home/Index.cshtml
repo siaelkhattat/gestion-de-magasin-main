@@ -1,0 +1,93 @@
+@model IEnumerable<gestion_de_magasin.Models.Article>
+
+@{
+    ViewData["Title"] = "Store";
+}
+
+<div class="container-fluid">
+    <div class="mb-4">
+        @if (!User.Identity.IsAuthenticated)
+        {
+            <div class="text-center">
+                <h1 class="display-5 fw-bold mb-2">Bienvenue chez NovaStore</h1>
+            </div>
+        }
+        else if (User.IsInRole("Client"))
+        {
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h2 class="fw-bold mb-1">Bonjour @ViewBag.UserName</h2>
+                    <div class="text-muted">Votre espace client</div>
+                </div>
+            </div>
+        }
+    </div>
+
+    @if (ViewBag.Categories != null)
+    {
+        <div class="category-chips d-flex align-items-center gap-2 mb-4 flex-wrap">
+            <span class="chip chip-active">All Categories</span>
+            @foreach (var cat in (IEnumerable<gestion_de_magasin.Models.Categorie>)ViewBag.Categories)
+            {
+                <span class="chip">@cat.Nom</span>
+            }
+        </div>
+    }
+
+    @if (Model != null && Model.Any())
+    {
+        <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 row-cols-xl-4 g-3">
+            @foreach (var item in Model)
+            {
+                <div class="col">
+                    <div class="product-card h-100">
+                        <div class="product-media">
+                            @if (!string.IsNullOrEmpty(item.ImageUrl))
+                            {
+                                <img src="~/images/articles/@item.ImageUrl" alt="@item.Nom">
+                            }
+                            else
+                            {
+                                <div class="placeholder">
+                                    <i class="bi bi-image"></i>
+                                </div>
+                            }
+                        </div>
+                        <div class="product-body">
+                            <a asp-action="Details" asp-route-id="@item.ArticleId" class="product-title">@item.Nom</a>
+                            <div class="product-meta">
+                                @if (item.Categorie != null)
+                                {
+                                    <span class="meta-pill">@item.Categorie.Nom</span>
+                                }
+                                <span class="meta-pill @(item.StockFaible ? "warn" : "ok")">Stock: @item.Stock</span>
+                            </div>
+                            <div class="product-footer">
+                                <span class="price-pill">@item.Prix.ToString("C")</span>
+                                @if (User.Identity.IsAuthenticated && User.IsInRole("Client"))
+                                {
+                                    <form asp-controller="Cart" asp-action="AddToCart" method="post">
+                                        <input type="hidden" name="id" value="@item.ArticleId" />
+                                        <button type="submit" class="btn btn-success btn-sm" @(item.Stock <= 0 ? "disabled" : "")>
+                                            <i class="bi bi-cart-plus me-1"></i>Ajouter
+                                        </button>
+                                    </form>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="text-center py-5">
+            <div class="display-1 text-muted mb-3">
+                <i class="bi bi-box-seam"></i>
+            </div>
+            <h3 class="text-muted">No products available yet</h3>
+            <p class="text-muted">Check back soon for new products!</p>
+        </div>
+    }
+</div>

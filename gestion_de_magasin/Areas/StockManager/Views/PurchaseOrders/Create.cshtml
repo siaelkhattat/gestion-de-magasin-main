@@ -1,0 +1,173 @@
+@{
+    ViewData["Title"] = "Créer une commande d'achat";
+    var fournisseurs = ViewBag.Fournisseurs as List<gestion_de_magasin.Models.Fournisseur>;
+    var articles = ViewBag.Articles as List<gestion_de_magasin.Models.Article>;
+}
+<div class="container-fluid mt-4">
+    <h2 class="mb-3"><i class="bi bi-cart-plus me-2"></i>Créer une commande d'achat</h2>
+    <div class="card shadow-sm">
+        <div class="card-body">
+            <form id="po-form" class="row g-3">
+                <div class="col-md-4">
+                    <label class="form-label">Fournisseur</label>
+                    <select id="fournisseurId" class="form-select" required>
+                        <option value="">Sélectionner...</option>
+                        @foreach (var f in fournisseurs)
+                        {
+                            <option value="@f.FournisseurId">@f.Nom</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Date de livraison prévue</label>
+                    <input type="date" id="dateLivraison" class="form-control" />
+                </div>
+                <div class="col-md-12">
+                    <label class="form-label">Notes</label>
+                    <textarea id="notes" class="form-control" rows="2"></textarea>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="card shadow-sm mt-4">
+        <div class="card-header bg-light">
+            <h5 class="mb-0">Lignes de commande</h5>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-bordered" id="lines-table">
+                    <thead>
+                        <tr>
+                            <th>Article</th>
+                            <th>Quantité</th>
+                            <th>Prix Unitaire</th>
+                            <th>Total</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+            <button type="button" class="btn btn-outline-primary" id="add-line">
+                <i class="bi bi-plus-circle me-1"></i>Ajouter une ligne
+            </button>
+            <div class="mt-3 text-end">
+                <span class="h5">Total: <span id="grand-total">0</span></span>
+            </div>
+        </div>
+    </div>
+
+    <div class="mt-4 d-flex gap-2">
+        <button type="button" class="btn btn-success" id="submit-po"><i class="bi bi-check2-circle me-1"></i>Créer</button>
+        <a asp-area="StockManager" asp-controller="PurchaseOrders" asp-action="Index" class="btn btn-secondary">Annuler</a>
+    </div>
+</div>
+
+@functions{
+    string AntiForgeryToken()
+    {
+        return Html.AntiForgeryToken().ToString();
+    }
+}
+
+@Html.AntiForgeryToken()
+
+<script>
+    const articles = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(articles.Select(a => new { id = a.ArticleId, name = a.Nom, price = a.Prix })));
+
+    function addLineRow() {
+        const tbody = document.querySelector('#lines-table tbody');
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+            <td>
+                <select class="form-select article-select" required>
+                    <option value="">Sélectionner...</option>
+                    ${articles.map(a => `<option value="${a.id}" data-price="${a.price}">${a.name}</option>`).join('')}
+                </select>
+            </td>
+            <td><input type="number" class="form-control qty-input" min="1" value="1" required /></td>
+            <td><input type="number" class="form-control price-input" step="0.01" min="0" value="0" required /></td>
+            <td class="line-total">0</td>
+            <td><button type="button" class="btn btn-sm btn-outline-danger remove-line"><i class="bi bi-trash"></i></button></td>
+        `;
+        tbody.appendChild(tr);
+        hookRowEvents(tr);
+        recalcTotals();
+    }
+
+    function hookRowEvents(tr) {
+        const select = tr.querySelector('.article-select');
+        const qty = tr.querySelector('.qty-input');
+        const price = tr.querySelector('.price-input');
+        const remove = tr.querySelector('.remove-line');
+
+        select.addEventListener('change', () => {
+            const opt = select.selectedOptions[0];
+            if (opt && opt.dataset.price) {
+                price.value = opt.dataset.price;
+            }
+            recalcRow(tr);
+        });
+        qty.addEventListener('input', () => recalcRow(tr));
+        price.addEventListener('input', () => recalcRow(tr));
+        remove.addEventListener('click', () => {
+            tr.remove();
+            recalcTotals();
+        });
+    }
+
+    function recalcRow(tr) {
+        const qty = parseInt(tr.querySelector('.qty-input').value || '0', 10);
+        const price = parseFloat(tr.querySelector('.price-input').value || '0');
+        const total = qty * price;
+        tr.querySelector('.line-total').textContent = total.toFixed(2);
+        recalcTotals();
+    }
+
+    function recalcTotals() {
+        const totals = Array.from(document.querySelectorAll('.line-total')).map(td => parseFloat(td.textContent || '0'));
+        const sum = totals.reduce((a, b) => a + b, 0);
+        document.getElementById('grand-total').textContent = sum.toFixed(2);
+    }
+
+    document.getElementById('add-line').addEventListener('click', addLineRow);
+    addLineRow();
+
+    document.getElementById('submit-po').addEventListener('click', async () => {
+        const fournisseurId = document.getElementById('fournisseurId').value;
+        if (!fournisseurId) { alert('Sélectionnez un fournisseur'); return; }
+
+        const lignes = Array.from(document.querySelectorAll('#lines-table tbody tr')).map(tr => {
+            const articleId = tr.querySelector('.article-select').value;
+            const qty = parseInt(tr.querySelector('.qty-input').value || '0', 10);
+            const price = parseFloat(tr.querySelector('.price-input').value || '0');
+            return { articleId: parseInt(articleId, 10), quantite: qty, prixUnitaire: price };
+        }).filter(l => l.articleId && l.quantite > 0);
+
+        if (lignes.length === 0) { alert('Ajoutez au moins une ligne'); return; }
+
+        const tokenInput = document.querySelector('input[name="__RequestVerificationToken"]');
+        const payload = {
+            fournisseurId: parseInt(fournisseurId, 10),
+            dateLivraisonPrevue: document.getElementById('dateLivraison').value || null,
+            notes: document.getElementById('notes').value || null,
+            lignes
+        };
+
+        const res = await fetch('@Url.Action("Create", "PurchaseOrders", new { area = "StockManager" })', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'RequestVerificationToken': tokenInput ? tokenInput.value : ''
+            },
+            body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (data.success) {
+            window.location = '@Url.Action("Index", "PurchaseOrders", new { area = "StockManager" })';
+        } else {
+            alert(data.message || 'Erreur lors de la création');
+        }
+    });
+</script>

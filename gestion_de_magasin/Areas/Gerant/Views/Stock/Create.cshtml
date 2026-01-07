@@ -1,0 +1,142 @@
+﻿@*@model gestion_de_magasin.Models.Article
+
+@{
+    ViewData["Title"] = "Create";
+}
+
+<h1>Create</h1>
+
+<h4>Article</h4>
+<hr />
+<div class="row">
+    <div class="col-md-4">
+        <form asp-action="Create">
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+            <div class="form-group">
+                <label asp-for="Nom" class="control-label"></label>
+                <input asp-for="Nom" class="form-control" />
+                <span asp-validation-for="Nom" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="Prix" class="control-label"></label>
+                <input asp-for="Prix" class="form-control" />
+                <span asp-validation-for="Prix" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="Stock" class="control-label"></label>
+                <input asp-for="Stock" class="form-control" />
+                <span asp-validation-for="Stock" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="ImageUrl" class="control-label"></label>
+                <input asp-for="ImageUrl" class="form-control" />
+                <span asp-validation-for="ImageUrl" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="FournisseurId" class="control-label"></label>
+                <select asp-for="FournisseurId" class ="form-control" asp-items="ViewBag.FournisseurId"></select>
+            </div>
+            <div class="form-group">
+                <input type="submit" value="Create" class="btn btn-primary" />
+            </div>
+        </form>
+    </div>
+</div>
+
+<div>
+    <a asp-action="Index">Back to List</a>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}
+*@
+@model gestion_de_magasin.Models.Article
+
+<div class="container mt-4">
+    <h2>Ajouter un nouvel article</h2>
+    <hr />
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger">@TempData["Error"]</div>
+    }
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success">@TempData["Success"]</div>
+    }
+    <form asp-action="Create" enctype="multipart/form-data">
+        <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+        <div class="row">
+            <div class="col-md-6 mb-3">
+                <label asp-for="Nom" class="form-label">Nom <span class="text-danger">*</span></label>
+                <input asp-for="Nom" class="form-control" required />
+                <span asp-validation-for="Nom" class="text-danger"></span>
+            </div>
+            <div class="col-md-6 mb-3">
+                <label asp-for="CodeBarre" class="form-label">Code-barres</label>
+                <input asp-for="CodeBarre" class="form-control" placeholder="Laissé vide pour générer automatiquement" />
+                <span asp-validation-for="CodeBarre" class="text-danger"></span>
+            </div>
+        </div>
+        <div class="row">
+            <div class="col-md-6 mb-3">
+                <label asp-for="Prix" class="form-label">Prix <span class="text-danger">*</span></label>
+                <input asp-for="Prix" class="form-control" type="number" step="0.01" min="0" required />
+                <span asp-validation-for="Prix" class="text-danger"></span>
+            </div>
+            <div class="col-md-6 mb-3">
+                <label asp-for="Stock" class="form-label">Stock initial <span class="text-danger">*</span></label>
+                <input asp-for="Stock" class="form-control" type="number" min="1" value="1" required />
+                <small class="form-text text-muted">Le stock doit être supérieur à 0 pour apparaître dans le magasin</small>
+                <span asp-validation-for="Stock" class="text-danger"></span>
+            </div>
+        </div>
+        <div class="row">
+            <div class="col-md-6 mb-3">
+                <label asp-for="StockMinimum" class="form-label">Stock minimum</label>
+                <input asp-for="StockMinimum" class="form-control" type="number" min="0" value="10" />
+                <small class="form-text text-muted">Alerte lorsque le stock atteint ce niveau</small>
+                <span asp-validation-for="StockMinimum" class="text-danger"></span>
+            </div>
+            <div class="col-md-6 mb-3">
+                <label asp-for="CategorieId" class="form-label">Catégorie</label>
+                <select asp-for="CategorieId" class="form-select" asp-items="ViewBag.CategorieId">
+                    <option value="">-- Sélectionner une catégorie --</option>
+                </select>
+                <span asp-validation-for="CategorieId" class="text-danger"></span>
+            </div>
+        </div>
+        <div class="row">
+            <div class="col-md-6 mb-3">
+                <label asp-for="FournisseurId" class="form-label">Fournisseur <span class="text-danger">*</span></label>
+                <select asp-for="FournisseurId" class="form-select" asp-items="ViewBag.FournisseurId" required>
+                    <option value="">-- Sélectionner un fournisseur --</option>
+                </select>
+                <span asp-validation-for="FournisseurId" class="text-danger"></span>
+            </div>
+            <div class="col-md-6 mb-3">
+                <label asp-for="Description" class="form-label">Description</label>
+                <textarea asp-for="Description" class="form-control" rows="3"></textarea>
+                <span asp-validation-for="Description" class="text-danger"></span>
+            </div>
+        </div>
+        <div class="mb-3">
+            <label class="form-label">Image du produit</label>
+            <input type="file" name="imageFile" class="form-control" accept="image/*" />
+            <small class="form-text text-muted">Formats acceptés: JPG, PNG, GIF</small>
+        </div>
+        <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-success">
+                <i class="bi bi-check-circle me-2"></i>Enregistrer
+            </button>
+            <a asp-action="Index" class="btn btn-secondary">
+                <i class="bi bi-arrow-left me-2"></i>Retour
+            </a>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}
+

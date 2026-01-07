@@ -1,0 +1,166 @@
+@{
+    ViewData["Title"] = "Dashboard - Gestionnaire de Stock";
+}
+
+<div class="container-fluid mt-4">
+    <h2 class="mb-4"><i class="bi bi-speedometer2 me-2"></i>Dashboard - Gestionnaire de Stock</h2>
+
+    <!-- Statistics Cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="card text-white bg-primary">
+                <div class="card-body">
+                    <h5 class="card-title">Total Articles</h5>
+                    <h2>@ViewBag.TotalItems</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-white bg-warning">
+                <div class="card-body">
+                    <h5 class="card-title">Alertes Stock Faible</h5>
+                    <h2>@ViewBag.LowStockCount</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-white bg-info">
+                <div class="card-body">
+                    <h5 class="card-title">Articles Réservés</h5>
+                    <h2>@ViewBag.ReservedItems</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-white bg-secondary">
+                <div class="card-body">
+                    <h5 class="card-title">Commandes en Attente</h5>
+                    <h2>@ViewBag.PendingOrders</h2>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Low Stock Alerts -->
+        <div class="col-md-6 mb-4">
+            <div class="card shadow-sm">
+                <div class="card-header bg-warning text-dark">
+                    <h5 class="mb-0"><i class="bi bi-exclamation-triangle me-2"></i>Alertes Stock Faible</h5>
+                </div>
+                <div class="card-body">
+                    @if (ViewBag.LowStockItems != null && ((List<gestion_de_magasin.Models.Article>)ViewBag.LowStockItems).Any())
+                    {
+                        <div class="table-responsive">
+                            <table class="table table-sm">
+                                <thead>
+                                    <tr>
+                                        <th>Article</th>
+                                        <th>Stock</th>
+                                        <th>Minimum</th>
+                                        <th>Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var item in (List<gestion_de_magasin.Models.Article>)ViewBag.LowStockItems)
+                                    {
+                                        <tr>
+                                            <td>@item.Nom</td>
+                                            <td><span class="badge bg-danger">@item.Stock</span></td>
+                                            <td>@item.StockMinimum</td>
+                                            <td>
+                                                <a href="@Url.Action("AdjustStock", "Inventory", new { area = "StockManager", id = item.ArticleId })" class="btn btn-sm btn-primary">
+                                                    Ajuster
+                                                </a>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                    else
+                    {
+                        <p class="text-muted">Aucune alerte de stock faible</p>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent Stock Movements -->
+        <div class="col-md-6 mb-4">
+            <div class="card shadow-sm">
+                <div class="card-header bg-info text-white">
+                    <h5 class="mb-0"><i class="bi bi-arrow-left-right me-2"></i>Mouvements Récents</h5>
+                </div>
+                <div class="card-body">
+                    @if (ViewBag.RecentMovements != null && ((List<gestion_de_magasin.Models.StockMovement>)ViewBag.RecentMovements).Any())
+                    {
+                        <div class="table-responsive">
+                            <table class="table table-sm">
+                                <thead>
+                                    <tr>
+                                        <th>Date</th>
+                                        <th>Article</th>
+                                        <th>Type</th>
+                                        <th>Quantité</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var movement in (List<gestion_de_magasin.Models.StockMovement>)ViewBag.RecentMovements)
+                                    {
+                                        <tr>
+                                            <td>@movement.DateMovement.ToString("dd/MM HH:mm")</td>
+                                            <td>@movement.Article.Nom</td>
+                                            <td>
+                                                <span class="badge @(movement.Type == gestion_de_magasin.Models.MovementType.Entree ? "bg-success" : "bg-danger")">
+                                                    @movement.Type
+                                                </span>
+                                            </td>
+                                            <td>@movement.Quantite</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                    else
+                    {
+                        <p class="text-muted">Aucun mouvement récent</p>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card shadow-sm">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0"><i class="bi bi-lightning-charge me-2"></i>Actions Rapides</h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-flex flex-wrap gap-2">
+                        <a href="@Url.Action("Index", "Inventory", new { area = "StockManager" })" class="btn btn-primary">
+                            <i class="bi bi-box-seam me-2"></i>Gérer l'Inventaire
+                        </a>
+                        <a href="@Url.Action("Create", "PurchaseOrders", new { area = "StockManager" })" class="btn btn-success">
+                            <i class="bi bi-cart-plus me-2"></i>Nouvelle Commande d'Achat
+                        </a>
+                        <a href="@Url.Action("Index", "PurchaseOrders", new { area = "StockManager" })" class="btn btn-info">
+                            <i class="bi bi-list-check me-2"></i>Commandes d'Achat
+                        </a>
+                        <a href="@Url.Action("Index", "Categories", new { area = "StockManager" })" class="btn btn-secondary">
+                            <i class="bi bi-tags me-2"></i>Catégories
+                        </a>
+                        <a href="@Url.Action("Index", "Fournisseurs", new { area = "Gerant" })" class="btn btn-warning">
+                            <i class="bi bi-truck me-2"></i>Fournisseurs
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+

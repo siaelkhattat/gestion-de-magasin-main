@@ -1,0 +1,113 @@
+@model gestion_de_magasin.Models.Commande
+@{
+    ViewData["Title"] = "Reçu de vente";
+}
+
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card shadow" id="receipt">
+                <div class="card-body">
+                    <!-- Store Header -->
+                    <div class="text-center mb-4">
+                        <h3 class="mb-0">NovaStore</h3>
+                        <p class="text-muted mb-0">Reçu de vente</p>
+                        <hr>
+                    </div>
+
+                    <!-- Receipt Info -->
+                    <div class="row mb-3">
+                        <div class="col-6">
+                            <strong>Facture N°:</strong><br>
+                            @Model.NumeroFacture
+                        </div>
+                        <div class="col-6 text-end">
+                            <strong>Date:</strong><br>
+                            @Model.DateCommande.ToString("dd/MM/yyyy HH:mm")
+                        </div>
+                    </div>
+
+                    <!-- Seller Info -->
+                    @if (Model.Vendeur != null)
+                    {
+                        <div class="mb-3">
+                            <strong>Vendeur:</strong> @Model.Vendeur.NomComplet
+                        </div>
+                    }
+
+                    <!-- Items -->
+                    <table class="table table-bordered">
+                        <thead>
+                            <tr>
+                                <th>Article</th>
+                                <th class="text-center">Qté</th>
+                                <th class="text-end">Prix unit.</th>
+                                <th class="text-end">Total</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var ligne in Model.Lignes)
+                            {
+                                <tr>
+                                    <td>@ligne.Article.Nom</td>
+                                    <td class="text-center">@ligne.Quantite</td>
+                                    <td class="text-end">@ligne.PrixUnitaire.ToString("C")</td>
+                                    <td class="text-end">@ligne.PrixTotal.ToString("C")</td>
+                                </tr>
+                            }
+                        </tbody>
+                        <tfoot>
+                            <tr class="table-success">
+                                <th colspan="3" class="text-end">TOTAL:</th>
+                                <th class="text-end">@Model.MontantTotal.ToString("C")</th>
+                            </tr>
+                        </tfoot>
+                    </table>
+
+                    <!-- Payment Info -->
+                    @if (Model.Paiement != null)
+                    {
+                        <div class="mb-3">
+                            <strong>Mode de paiement:</strong> @Model.Paiement.ModePaiement
+                        </div>
+                    }
+
+                    <hr>
+                    <div class="text-center text-muted">
+                        <small>Merci de votre visite!</small>
+                    </div>
+                </div>
+            </div>
+
+            <div class="text-center mt-3">
+                <button onclick="window.print()" class="btn btn-primary">
+                    <i class="bi bi-printer me-2"></i>Imprimer
+                </button>
+                <a href="@Url.Action("Index", "POS", new { area = "Vendeur" })" class="btn btn-success">
+                    <i class="bi bi-cart-plus me-2"></i>Nouvelle vente
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    @@media print {
+        body * {
+            visibility: hidden;
+        }
+        #receipt, #receipt * {
+            visibility: visible;
+        }
+        #receipt {
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 100%;
+        }
+        .btn, .text-center.mt-3 {
+            display: none !important;
+        }
+    }
+</style>
+

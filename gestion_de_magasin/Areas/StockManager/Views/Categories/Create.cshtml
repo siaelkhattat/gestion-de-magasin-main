@@ -1,0 +1,33 @@
+@model gestion_de_magasin.Models.Categorie
+
+@{
+    ViewData["Title"] = "Créer une catégorie";
+}
+
+<div class="container mt-4">
+    <h2>Créer une catégorie</h2>
+    <hr />
+    <form asp-action="Create">
+        <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+        <div class="row">
+            <div class="col-md-6 mb-3">
+                <label asp-for="Nom" class="form-label">Nom <span class="text-danger">*</span></label>
+                <input asp-for="Nom" class="form-control" required />
+                <span asp-validation-for="Nom" class="text-danger"></span>
+            </div>
+            <div class="col-md-6 mb-3">
+                <label asp-for="Description" class="form-label">Description</label>
+                <input asp-for="Description" class="form-control" />
+                <span asp-validation-for="Description" class="text-danger"></span>
+            </div>
+        </div>
+        <div>
+            <button type="submit" class="btn btn-primary"><i class="bi bi-check-circle me-1"></i>Créer</button>
+            <a asp-action="Index" class="btn btn-outline-secondary ms-2">Retour</a>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}

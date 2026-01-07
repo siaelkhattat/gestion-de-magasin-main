@@ -1,0 +1,375 @@
+@model IEnumerable<gestion_de_magasin.Models.Commande>
+
+@{
+    ViewData["Title"] = "Rapport des Ventes";
+    var startDate = ViewBag.StartDate as DateTime?;
+    var endDate = ViewBag.EndDate as DateTime?;
+}
+
+<div class="container-fluid mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2><i class="bi bi-graph-up me-2"></i>Rapport des Ventes</h2>
+        <a asp-action="Index" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left me-2"></i>Retour au tableau de bord
+        </a>
+    </div>
+
+    <!-- Filter Form -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-body">
+            <form method="get" class="row g-3 align-items-end">
+                <div class="col-md-4">
+                    <label for="startDate" class="form-label">Date de début</label>
+                    <input type="date" class="form-control" id="startDate" name="startDate" value="@startDate?.ToString("yyyy-MM-dd")">
+                </div>
+                <div class="col-md-4">
+                    <label for="endDate" class="form-label">Date de fin</label>
+                    <input type="date" class="form-control" id="endDate" name="endDate" value="@endDate?.ToString("yyyy-MM-dd")">
+                </div>
+                <div class="col-md-4">
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="bi bi-filter me-2"></i>Filtrer
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-body">
+            <form method="get" class="row g-3 align-items-end">
+                <input type="hidden" name="startDate" value="@startDate?.ToString("yyyy-MM-dd")" />
+                <input type="hidden" name="endDate" value="@endDate?.ToString("yyyy-MM-dd")" />
+                <div class="col-md-4">
+                    <label class="form-label">Produit</label>
+                    <select class="form-select" name="productId">
+                        <option value="">Tous</option>
+                        @if (ViewBag.Products != null)
+                        {
+                            foreach (var p in ViewBag.Products)
+                            {
+                                <option value="@p.ArticleId">@p.Nom</option>
+                            }
+                        }
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Catégorie</label>
+                    <select class="form-select" name="categoryId">
+                        <option value="">Toutes</option>
+                        @if (ViewBag.Categories != null)
+                        {
+                            foreach (var c in ViewBag.Categories)
+                            {
+                                <option value="@c.CategorieId">@c.Nom</option>
+                            }
+                        }
+                    </select>
+                </div>
+                <div class="col-md-4 d-flex gap-2">
+                    <button type="submit" class="btn btn-primary w-50"><i class="bi bi-filter me-1"></i>Appliquer</button>
+                    <a class="btn btn-outline-secondary w-50" href="@Url.Action("ExportSalesReportCsv", "Dashboard", new { area = "Admin", startDate = startDate, endDate = endDate, productId = ViewContext?.HttpContext?.Request?.Query["productId"], categoryId = ViewContext?.HttpContext?.Request?.Query["categoryId"] })"><i class="bi bi-file-earmark-spreadsheet me-1"></i>Export CSV</a>
+                    <a class="btn btn-outline-secondary w-50" href="@Url.Action("ExportSalesReportPdf", "Dashboard", new { area = "Admin", startDate = startDate, endDate = endDate, productId = ViewContext?.HttpContext?.Request?.Query["productId"], categoryId = ViewContext?.HttpContext?.Request?.Query["categoryId"] })"><i class="bi bi-file-earmark-pdf me-1"></i>Export PDF</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Summary Cards -->
+    <div class="row mb-3">
+        <div class="col-md-3">
+            <div class="card text-white bg-success">
+                <div class="card-body">
+                    <h5 class="card-title">Chiffre d'Affaires Total</h5>
+                    <h2 class="display-6">@string.Format("{0:C}", (decimal)ViewBag.TotalChiffreAffaires)</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-white bg-info">
+                <div class="card-body">
+                    <h5 class="card-title">Nombre de Ventes</h5>
+                    <h2 class="display-6">@ViewBag.TotalVentes</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-white bg-dark">
+                <div class="card-body">
+                    <h5 class="card-title">Panier moyen</h5>
+                    <h2 class="display-6">@string.Format("{0:C}", (decimal)ViewBag.AverageOrderValue)</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-white bg-secondary">
+                <div class="card-body">
+                    <h5 class="card-title">Articles vendus</h5>
+                    <h2 class="display-6">@ViewBag.TotalItemsSold</h2>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Revenue by channel -->
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <div class="card shadow-sm">
+                <div class="card-header bg-light">
+                    <h5 class="mb-0">Analyse des canaux</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="border rounded p-3">
+                                <div class="text-muted small">Commandes Online</div>
+                                <div class="fs-4">@ViewBag.ChannelOnlineOrders</div>
+                                <div class="text-muted small mt-2">CA Online</div>
+                                <div class="fw-bold">@string.Format("{0:C}", (decimal)ViewBag.ChannelOnlineRevenue)</div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="border rounded p-3">
+                                <div class="text-muted small">Commandes en magasin</div>
+                                <div class="fs-4">@ViewBag.ChannelOfflineOrders</div>
+                                <div class="text-muted small mt-2">CA en magasin</div>
+                                <div class="fw-bold">@string.Format("{0:C}", (decimal)ViewBag.ChannelOfflineRevenue)</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mt-3 text-muted small">Total commandes: @ViewBag.ChannelTotalOrders</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card shadow-sm">
+                <div class="card-header bg-light">
+                    <h5 class="mb-0">Ventes par jour</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-sm">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>CA</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @if (ViewBag.DailySales != null)
+                                {
+                                    foreach (var row in ViewBag.DailySales)
+                                    {
+                                        <tr>
+                                            <td>@row.Item1.ToString("yyyy-MM-dd")</td>
+                                            <td>@string.Format("{0:C}", (decimal)row.Item2)</td>
+                                        </tr>
+                                    }
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Analysis -->
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <div class="card shadow-sm">
+                <div class="card-header bg-light">
+                    <h5 class="mb-0">Ventes par produit</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-sm">
+                            <thead>
+                                <tr>
+                                    <th>Produit</th>
+                                    <th>Quantité</th>
+                                    <th>CA</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @if (ViewBag.SalesPerProduct != null)
+                                {
+                                    foreach (var row in ViewBag.SalesPerProduct)
+                                    {
+                                        <tr>
+                                            <td>@row.Item1</td>
+                                            <td>@row.Item2</td>
+                                            <td>@string.Format("{0:C}", (decimal)row.Item3)</td>
+                                        </tr>
+                                    }
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+    </div>
+
+    <!-- Top / Low performing products -->
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <div class="card shadow-sm">
+                <div class="card-header bg-light">
+                    <h5 class="mb-0">Top produits (Quantité)</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-sm">
+                            <thead>
+                                <tr>
+                                    <th>Produit</th>
+                                    <th>Quantité</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @if (ViewBag.TopProductsByQuantity != null)
+                                {
+                                    foreach (var row in ViewBag.TopProductsByQuantity)
+                                    {
+                                        <tr>
+                                            <td>@row.Item1</td>
+                                            <td>@row.Item2</td>
+                                        </tr>
+                                    }
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card shadow-sm">
+                <div class="card-header bg-light">
+                    <h5 class="mb-0">Top produits (CA)</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-sm">
+                            <thead>
+                                <tr>
+                                    <th>Produit</th>
+                                    <th>CA</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @if (ViewBag.TopProductsByRevenue != null)
+                                {
+                                    foreach (var row in ViewBag.TopProductsByRevenue)
+                                    {
+                                        <tr>
+                                            <td>@row.Item1</td>
+                                            <td>@string.Format("{0:C}", (decimal)row.Item2)</td>
+                                        </tr>
+                                    }
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card shadow-sm">
+                <div class="card-header bg-light">
+                    <h5 class="mb-0">Produits à faible performance</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-sm">
+                            <thead>
+                                <tr>
+                                    <th>Produit</th>
+                                    <th>Quantité</th>
+                                    <th>CA</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @if (ViewBag.LowPerformers != null)
+                                {
+                                    foreach (var row in ViewBag.LowPerformers)
+                                    {
+                                        <tr>
+                                            <td>@row.Item1</td>
+                                            <td>@row.Item2</td>
+                                            <td>@string.Format("{0:C}", (decimal)row.Item3)</td>
+                                        </tr>
+                                    }
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sales Table -->
+    <div class="card shadow-sm">
+        <div class="card-header bg-light">
+            <h5 class="mb-0">Détail des transactions</h5>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-striped table-hover">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Référence</th>
+                            <th>Client / Vendeur</th>
+                            <th>Articles</th>
+                            <th>Total</th>
+                            <th>Paiement</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model)
+                        {
+                            <tr>
+                                <td>@item.DateCommande.ToString("dd/MM/yyyy HH:mm")</td>
+                                <td><span class="badge bg-light text-dark border">#@item.CommandeId</span></td>
+                                <td>
+                                    @if (item.Client != null)
+                                    {
+                                        <div><i class="bi bi-person me-1"></i>@item.Client.NomComplet</div>
+                                    }
+                                    @if (item.Vendeur != null)
+                                    {
+                                        <div class="text-muted small"><i class="bi bi-shop me-1"></i>Vendeur: @item.Vendeur.NomComplet</div>
+                                    }
+                                </td>
+                                <td>
+                                    <ul class="list-unstyled mb-0 small">
+                                        @foreach (var ligne in item.Lignes)
+                                        {
+                                            <li>@ligne.Quantite x @ligne.Article.Nom</li>
+                                        }
+                                    </ul>
+                                </td>
+                                <td class="fw-bold">@item.MontantTotal.ToString("C")</td>
+                                <td>
+                                    @if (item.Paiement != null)
+                                    {
+                                        <span class="badge bg-success">Payé (@item.Paiement.ModePaiement) - @item.Paiement.Montant.ToString("C")</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-warning text-dark">En attente</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

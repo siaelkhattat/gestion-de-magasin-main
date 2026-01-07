@@ -1,0 +1,412 @@
+@model IEnumerable<gestion_de_magasin.Models.Article>
+@{
+    ViewData["Title"] = "Point of Sale (POS)";
+}
+
+<div class="container-fluid mt-4">
+    <div class="row">
+        <!-- Left Side: Product Selection -->
+        <div class="col-md-8">
+            <div class="card shadow-sm mb-3">
+                <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0"><i class="bi bi-search me-2"></i>Recherche Produit</h5>
+                    <div class="d-flex gap-2">
+                        <input type="text" id="barcodeInput" class="form-control form-control-sm" placeholder="Scanner code-barres ou rechercher..." style="width: 300px;" autofocus>
+                        <button class="btn btn-sm btn-light" onclick="clearSearch()"><i class="bi bi-x-circle"></i></button>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <!-- Category Filter -->
+                    <div class="mb-3">
+                        <label class="form-label">Filtrer par catégorie:</label>
+                        <select id="categoryFilter" class="form-select">
+                            <option value="">Toutes les catégories</option>
+                            @foreach (var cat in ViewBag.Categories as List<gestion_de_magasin.Models.Categorie>)
+                            {
+                                <option value="@cat.CategorieId">@cat.Nom</option>
+                            }
+                        </select>
+                    </div>
+
+                    <!-- Products Grid -->
+                    <div id="productsGrid" class="row g-3">
+                        @if (Model != null && Model.Any())
+                        {
+                            @foreach (var article in Model)
+                            {
+                                <div class="col-md-3 col-sm-4 col-6 product-card" data-category="@(article.CategorieId?.ToString() ?? "")" data-name="@article.Nom.ToLower()" data-barcode="@(article.CodeBarre ?? "")">
+                                    <div class="card h-100 product-item" data-id="@article.ArticleId" data-price="@article.Prix" data-stock="@article.Stock" data-name="@article.Nom">
+                                        @if (!string.IsNullOrEmpty(article.ImageUrl))
+                                        {
+                                            <img src="~/images/articles/@article.ImageUrl" class="card-img-top" style="height: 120px; object-fit: cover;" alt="@article.Nom" onerror="this.onerror=null; this.src='data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'120\' height=\'120\'%3E%3Crect fill=\'%23ddd\' width=\'120\' height=\'120\'/%3E%3Ctext x=\'50%25\' y=\'50%25\' text-anchor=\'middle\' dy=\'.3em\' fill=\'%23999\'%3ENo Image%3C/text%3E%3C/svg%3E';">
+                                        }
+                                        else
+                                        {
+                                            <div class="card-img-top bg-light d-flex align-items-center justify-content-center" style="height: 120px;">
+                                                <i class="bi bi-image fs-1 text-muted"></i>
+                                            </div>
+                                        }
+                                        <div class="card-body p-2">
+                                            <h6 class="card-title mb-1" style="font-size: 0.9rem;" title="@article.Nom">@article.Nom</h6>
+                                            <div class="small text-muted mb-1" style="font-size: 0.8rem;"><i class="bi bi-upc-scan"></i> @article.CodeBarre</div>
+                                            <p class="card-text mb-1">
+                                                <strong class="text-success">@article.Prix.ToString("C")</strong>
+                                            </p>
+                                            <small class="text-muted d-block">Stock: <span class="badge @(article.Stock <= article.StockMinimum ? "bg-warning" : "bg-success")">@article.Stock</span></small>
+                                            @if (article.Categorie != null)
+                                            {
+                                                <small class="text-muted d-block">@article.Categorie.Nom</small>
+                                            }
+                                            <div class="mt-2">
+                                                <button class="btn btn-sm btn-primary w-100 add-to-cart" data-id="@article.ArticleId" @(article.Stock <= 0 ? "disabled" : "")>
+                                                    <i class="bi bi-cart-plus"></i> @(article.Stock <= 0 ? "Rupture" : "Ajouter")
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            }
+                        }
+                        else
+                        {
+                            <div class="col-12">
+                                <div class="alert alert-info text-center">
+                                    <i class="bi bi-info-circle me-2"></i>Aucun article disponible en stock
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Side: Cart & Payment -->
+        <div class="col-md-4">
+            <!-- Shopping Cart -->
+            <div class="card shadow-sm mb-3">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0"><i class="bi bi-cart-check me-2"></i>Panier</h5>
+                </div>
+                <div class="card-body" style="max-height: 400px; overflow-y: auto;">
+                    <div id="cartItems">
+                        <p class="text-muted text-center">Aucun article dans le panier</p>
+                    </div>
+                </div>
+                <div class="card-footer">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <strong>Total:</strong>
+                        <strong class="text-success" id="cartTotal">0.00 €</strong>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Payment Section -->
+            <div class="card shadow-sm">
+                <div class="card-header bg-warning text-dark">
+                    <h5 class="mb-0"><i class="bi bi-credit-card me-2"></i>Paiement</h5>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label class="form-label">Mode de paiement:</label>
+                        <select id="paymentMethod" class="form-select">
+                            <option value="0">Espèces</option>
+                            <option value="1">Carte</option>
+                            <option value="2">Chèque</option>
+                            <option value="3">Virement</option>
+                            <option value="4">PayPal</option>
+                        </select>
+                    </div>
+                    <div class="d-grid gap-2">
+                        <button id="processPayment" class="btn btn-success btn-lg" disabled>
+                            <i class="bi bi-cash-coin me-2"></i>Finaliser la vente
+                        </button>
+                        <button id="clearCart" class="btn btn-outline-danger">
+                            <i class="bi bi-trash me-2"></i>Vider le panier
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Receipt Modal -->
+<div class="modal fade" id="receiptModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Reçu de vente</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="receiptContent">
+                <!-- Receipt content will be loaded here -->
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fermer</button>
+                <button type="button" class="btn btn-primary" onclick="window.print()">
+                    <i class="bi bi-printer me-2"></i>Imprimer
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        let cart = [];
+        const antiForgeryToken = '@Html.AntiForgeryToken()';
+
+        // Barcode scanner support
+        let barcodeBuffer = '';
+        let barcodeTimeout;
+
+        document.getElementById('barcodeInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                handleSearch(this.value);
+                this.value = '';
+                return;
+            }
+            
+            // Barcode scanner typically sends characters very quickly
+            clearTimeout(barcodeTimeout);
+            barcodeTimeout = setTimeout(() => {
+                if (this.value.length > 3) {
+                    // Check if it looks like a barcode (mostly digits)
+                    if (/^\d+$/.test(this.value)) {
+                         handleSearch(this.value);
+                         this.value = '';
+                    } else {
+                        // It's likely manual typing, just filter
+                        filterProducts(this.value);
+                    }
+                }
+            }, 100);
+        });
+
+        // Search functionality
+        document.getElementById('barcodeInput').addEventListener('input', function(e) {
+            const term = this.value.toLowerCase();
+            filterProducts(term);
+        });
+
+        document.getElementById('categoryFilter').addEventListener('change', function() {
+            filterProducts(document.getElementById('barcodeInput').value.toLowerCase());
+        });
+
+        function handleSearch(term) {
+            term = term.toLowerCase().trim();
+            if (!term) return;
+
+            // 1. Try exact barcode match
+            const productByBarcode = document.querySelector(`[data-barcode="${term}"]`);
+            if (productByBarcode) {
+                const productCard = productByBarcode.closest('.product-item');
+                if (productCard) {
+                    addToCart(parseInt(productCard.dataset.id));
+                    return;
+                }
+            }
+
+            // 2. Try exact name match
+            const productByName = document.querySelector(`[data-name="${term}"]`);
+            if (productByName) {
+                 const productCard = productByName.closest('.product-item');
+                 if (productCard) {
+                     addToCart(parseInt(productCard.dataset.id));
+                     return;
+                 }
+            }
+            
+            // 3. If no exact match, filter is already applied by input event. 
+            // Check if there is exactly one visible product after filtering
+            const visibleProducts = Array.from(document.querySelectorAll('.product-card')).filter(c => c.style.display !== 'none');
+            if (visibleProducts.length === 1) {
+                const productCard = visibleProducts[0].querySelector('.product-item');
+                addToCart(parseInt(productCard.dataset.id));
+                // Clear search after auto-add
+                clearSearch();
+            } else if (visibleProducts.length === 0) {
+                 // Only show alert if it looks like a barcode scan (all digits)
+                 if (/^\d+$/.test(term)) {
+                     alert('Produit non trouvé avec ce code-barres');
+                 }
+                 // Else: user is just searching by name and found nothing, no alert needed.
+            }
+        }
+
+        function filterProducts(term) {
+            const categoryId = document.getElementById('categoryFilter').value;
+            const cards = document.querySelectorAll('.product-card');
+            
+            cards.forEach(card => {
+                const name = card.dataset.name;
+                const category = card.dataset.category;
+                const matchesName = !term || name.includes(term);
+                const matchesCategory = !categoryId || category === categoryId;
+                
+                card.style.display = (matchesName && matchesCategory) ? 'block' : 'none';
+            });
+        }
+
+        function clearSearch() {
+            document.getElementById('barcodeInput').value = '';
+            document.getElementById('categoryFilter').value = '';
+            filterProducts('');
+        }
+
+        // Add to cart
+        document.querySelectorAll('.add-to-cart').forEach(btn => {
+            btn.addEventListener('click', function() {
+                const id = parseInt(this.dataset.id);
+                addToCart(id);
+            });
+        });
+
+        function addToCart(articleId) {
+            const productCard = document.querySelector(`.product-item[data-id="${articleId}"]`);
+            if (!productCard) return;
+
+            const name = productCard.dataset.name;
+            const price = parseFloat(productCard.dataset.price);
+            const stock = parseInt(productCard.dataset.stock);
+
+            const existingItem = cart.find(item => item.articleId === articleId);
+            if (existingItem) {
+                if (existingItem.quantite >= stock) {
+                    alert('Stock insuffisant');
+                    return;
+                }
+                existingItem.quantite++;
+            } else {
+                if (stock <= 0) {
+                    alert('Stock insuffisant');
+                    return;
+                }
+                cart.push({
+                    articleId: articleId,
+                    nom: name,
+                    prix: price,
+                    quantite: 1,
+                    stock: stock
+                });
+            }
+
+            updateCartDisplay();
+        }
+
+        function updateCartDisplay() {
+            const cartItemsDiv = document.getElementById('cartItems');
+            const cartTotal = document.getElementById('cartTotal');
+            const processBtn = document.getElementById('processPayment');
+
+            if (cart.length === 0) {
+                cartItemsDiv.innerHTML = '<p class="text-muted text-center">Aucun article dans le panier</p>';
+                cartTotal.textContent = '0.00 €';
+                processBtn.disabled = true;
+                return;
+            }
+
+            let total = 0;
+            let html = '<table class="table table-sm">';
+            cart.forEach((item, index) => {
+                const itemTotal = item.prix * item.quantite;
+                total += itemTotal;
+                html += `
+                    <tr>
+                        <td>${item.nom}</td>
+                        <td>
+                            <button class="btn btn-sm btn-outline-secondary" onclick="updateQuantity(${index}, -1)">-</button>
+                            <span class="mx-2">${item.quantite}</span>
+                            <button class="btn btn-sm btn-outline-secondary" onclick="updateQuantity(${index}, 1)">+</button>
+                        </td>
+                        <td>${itemTotal.toFixed(2)} €</td>
+                        <td><button class="btn btn-sm btn-danger" onclick="removeFromCart(${index})"><i class="bi bi-trash"></i></button></td>
+                    </tr>
+                `;
+            });
+            html += '</table>';
+            cartItemsDiv.innerHTML = html;
+            cartTotal.textContent = total.toFixed(2) + ' €';
+            processBtn.disabled = false;
+        }
+
+        function updateQuantity(index, change) {
+            const item = cart[index];
+            const newQuantity = item.quantite + change;
+            
+            if (newQuantity <= 0) {
+                removeFromCart(index);
+                return;
+            }
+            
+            if (newQuantity > item.stock) {
+                alert('Stock insuffisant');
+                return;
+            }
+            
+            item.quantite = newQuantity;
+            updateCartDisplay();
+        }
+
+        function removeFromCart(index) {
+            cart.splice(index, 1);
+            updateCartDisplay();
+        }
+
+        document.getElementById('clearCart').addEventListener('click', function() {
+            if (confirm('Vider le panier?')) {
+                cart = [];
+                updateCartDisplay();
+            }
+        });
+
+        // Process payment
+        document.getElementById('processPayment').addEventListener('click', async function() {
+            if (cart.length === 0) {
+                alert('Le panier est vide');
+                return;
+            }
+
+            const paymentMethod = parseInt(document.getElementById('paymentMethod').value);
+            const items = cart.map(item => ({
+                articleId: item.articleId,
+                quantite: item.quantite
+            }));
+
+            try {
+                const response = await fetch('@Url.Action("ProcessSale", "POS", new { area = "Vendeur" })', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'RequestVerificationToken': document.querySelector('input[name="__RequestVerificationToken"]')?.value || ''
+                    },
+                    body: JSON.stringify({
+                        items: items,
+                        paymentMethod: paymentMethod
+                    })
+                });
+
+                const result = await response.json();
+                
+                if (result.success) {
+                    // Show receipt
+                    window.location.href = '@Url.Action("Receipt", "POS", new { area = "Vendeur" })?id=' + result.commandeId;
+                    // Clear cart
+                    cart = [];
+                    updateCartDisplay();
+                } else {
+                    alert('Erreur: ' + result.message);
+                }
+            } catch (error) {
+                alert('Erreur lors du traitement: ' + error.message);
+            }
+        });
+
+        // Focus on barcode input on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            document.getElementById('barcodeInput').focus();
+        });
+    </script>
+}
+

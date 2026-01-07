@@ -1,0 +1,101 @@
+@model IEnumerable<gestion_de_magasin.Models.Article>
+
+@{
+    ViewData["Title"] = "Inventaire";
+}
+
+<div class="container-fluid mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2><i class="bi bi-box-seam me-2"></i>Gestion de l'Inventaire</h2>
+        <div>
+            <a asp-action="LowStock" class="btn btn-warning me-2">
+                <i class="bi bi-exclamation-triangle me-2"></i>Stock Faible
+            </a>
+            <a asp-action="Movements" class="btn btn-info">
+                <i class="bi bi-clock-history me-2"></i>Historique Mouvements
+            </a>
+        </div>
+    </div>
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            @TempData["Success"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    <div class="card shadow-sm">
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Article</th>
+                            <th>Code-Barres</th>
+                            <th>Catégorie</th>
+                            <th>Prix</th>
+                            <th>Stock</th>
+                            <th>État</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model)
+                        {
+                            <tr class="@(item.StockFaible ? "table-warning" : "")">
+                                <td>
+                                    <div class="d-flex align-items-center">
+                                        @if (!string.IsNullOrEmpty(item.ImageUrl))
+                                        {
+                                            <img src="@item.ImageUrl" alt="@item.Nom" class="rounded me-2" style="width: 40px; height: 40px; object-fit: cover;">
+                                        }
+                                        else
+                                        {
+                                            <div class="bg-light rounded d-flex align-items-center justify-content-center me-2" style="width: 40px; height: 40px;">
+                                                <i class="bi bi-image text-muted"></i>
+                                            </div>
+                                        }
+                                        <div>
+                                            <div class="fw-bold">@item.Nom</div>
+                                            <small class="text-muted">@item.Fournisseur?.Nom</small>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td><span class="badge bg-light text-dark border">@item.CodeBarre</span></td>
+                                <td><span class="badge bg-info text-dark">@item.Categorie?.Nom</span></td>
+                                <td>@item.Prix.ToString("C")</td>
+                                <td>
+                                    <span class="fw-bold @(item.StockFaible ? "text-danger" : "text-success")">
+                                        @item.Stock
+                                    </span>
+                                    <small class="text-muted d-block">Min: @item.StockMinimum</small>
+                                </td>
+                                <td>
+                                    @if (item.EstActif)
+                                    {
+                                        <span class="badge bg-success">Actif</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-secondary">Inactif</span>
+                                    }
+                                </td>
+                                <td>
+                                    <div class="btn-group">
+                                        <a asp-action="AdjustStock" asp-route-id="@item.ArticleId" class="btn btn-sm btn-outline-primary" title="Ajuster Stock">
+                                            <i class="bi bi-sliders"></i>
+                                        </a>
+                                        <a asp-action="Movements" asp-route-articleId="@item.ArticleId" class="btn btn-sm btn-outline-info" title="Historique">
+                                            <i class="bi bi-clock-history"></i>
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

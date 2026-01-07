@@ -1,0 +1,60 @@
+@model gestion_de_magasin.Models.Article
+@using gestion_de_magasin.Models
+
+@{
+    ViewData["Title"] = "Ajuster le Stock";
+}
+
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card shadow-sm">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0"><i class="bi bi-sliders me-2"></i>Ajuster le Stock : @Model.Nom</h4>
+                </div>
+                <div class="card-body">
+                    <div class="alert alert-info">
+                        <div class="row">
+                            <div class="col-sm-6">
+                                <strong>Stock Actuel:</strong> <span class="badge bg-light text-dark border fs-6">@Model.Stock</span>
+                            </div>
+                            <div class="col-sm-6">
+                                <strong>Stock Minimum:</strong> <span class="badge bg-light text-dark border fs-6">@Model.StockMinimum</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <form asp-action="AdjustStock" method="post">
+                        <input type="hidden" name="articleId" value="@Model.ArticleId" />
+
+                        <div class="mb-3">
+                            <label for="type" class="form-label">Type de Mouvement</label>
+                            <select name="type" id="type" class="form-select" required>
+                                <option value="@MovementType.Entree">Entrée (Achat/Réception)</option>
+                                <option value="@MovementType.Sortie">Sortie (Perte/Dommage)</option>
+                                <option value="@MovementType.Ajustement">Ajustement (Inventaire)</option>
+                                <option value="@MovementType.Retour">Retour Client</option>
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="quantite" class="form-label">Quantité</label>
+                            <input type="number" name="quantite" id="quantite" class="form-control" min="1" required />
+                            <div class="form-text">Entrez toujours une valeur positive.</div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="raison" class="form-label">Raison / Commentaire</label>
+                            <textarea name="raison" id="raison" class="form-control" rows="3" placeholder="Ex: Livraison fournisseur, Casse, Inventaire annuel..."></textarea>
+                        </div>
+
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                            <a asp-action="Index" class="btn btn-secondary me-md-2">Annuler</a>
+                            <button type="submit" class="btn btn-primary">Enregistrer l'ajustement</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

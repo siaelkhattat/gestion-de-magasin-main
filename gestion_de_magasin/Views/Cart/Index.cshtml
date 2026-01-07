@@ -1,0 +1,115 @@
+@model gestion_de_magasin.Controllers.CartViewModel
+
+@{
+    ViewData["Title"] = "Shopping Cart";
+}
+
+<div class="container animate__animated animate__fadeIn">
+    <h2 class="mb-4 fw-bold text-gradient">Your Shopping Cart</h2>
+
+    @if (Model.Items.Any())
+    {
+        <div class="row">
+            <div class="col-lg-8">
+                <div class="card shadow-sm border-0 mb-4">
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle mb-0" style="background: var(--surface); color: var(--text-main);">
+                                <thead style="background: rgba(255,255,255,0.05);">
+                                    <tr>
+                                        <th scope="col" class="ps-4">Product</th>
+                                        <th scope="col">Price</th>
+                                        <th scope="col">Quantity</th>
+                                        <th scope="col">Total</th>
+                                        <th scope="col" class="text-end pe-4">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var item in Model.Items)
+                                    {
+                                        <tr>
+                                            <td class="ps-4">
+                                                <div class="d-flex align-items-center">
+                                                    @if (!string.IsNullOrEmpty(item.ImageUrl))
+                                                    {
+                                                        <img src="~/images/articles/@item.ImageUrl" class="rounded me-3" style="width: 50px; height: 50px; object-fit: cover;" alt="@item.ArticleName">
+                                                    }
+                                                    else
+                                                    {
+                                                        <img src="https://placehold.co/50x50" class="rounded me-3" alt="No image">
+                                                    }
+                                                    <span class="fw-bold">@item.ArticleName</span>
+                                                </div>
+                                            </td>
+                                            <td>@item.Price.ToString("C")</td>
+                                            <td>
+                                                <span class="badge bg-secondary rounded-pill px-3">@item.Quantity</span>
+                                            </td>
+                                            <td class="fw-bold text-primary">@item.Total.ToString("C")</td>
+                                            <td class="text-end pe-4">
+                                                <form asp-action="Remove" method="post">
+                                                    <input type="hidden" name="id" value="@item.ArticleId" />
+                                                    <button type="submit" class="btn btn-sm btn-outline-danger rounded-circle p-2" title="Remove">
+                                                        <i class="bi bi-trash"></i>
+                                                    </button>
+                                                </form>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-4">
+                <div class="card shadow-sm border-0">
+                    <div class="card-body">
+                        <h4 class="card-title mb-4">Summary</h4>
+                        <div class="d-flex justify-content-between mb-3">
+                            <span class="text-muted">Subtotal</span>
+                            <span class="fw-bold">@Model.Total.ToString("C")</span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-3">
+                            <span class="text-muted">Shipping</span>
+                            <span class="text-success">Free</span>
+                        </div>
+                        <hr style="border-color: var(--border);">
+                        <div class="d-flex justify-content-between mb-4">
+                            <span class="h5 mb-0">Total</span>
+                            <span class="h5 mb-0 text-primary fw-bold">@Model.Total.ToString("C")</span>
+                        </div>
+                        
+                        @if (User.Identity.IsAuthenticated)
+                        {
+                            <a asp-action="Checkout" class="btn btn-primary w-100 py-2 rounded-pill fw-bold">
+                                Proceed to Checkout <i class="bi bi-arrow-right ms-2"></i>
+                            </a>
+                        }
+                        else
+                        {
+                            <a asp-area="Identity" asp-page="/Account/Login" asp-route-returnUrl="@Url.Action("Index", "Cart")" class="btn btn-outline-light w-100 py-2 rounded-pill">
+                                Login to Checkout
+                            </a>
+                        }
+                        
+                        <a asp-controller="Home" asp-action="Index" class="btn btn-link w-100 mt-2 text-decoration-none">
+                            <i class="bi bi-arrow-left me-1"></i> Continue Shopping
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="text-center py-5">
+            <div class="mb-4 text-muted" style="font-size: 5rem;">
+                <i class="bi bi-cart-x"></i>
+            </div>
+            <h3>Your cart is empty</h3>
+            <p class="text-muted mb-4">Looks like you haven't added anything to your cart yet.</p>
+            <a asp-controller="Home" asp-action="Index" class="btn btn-primary px-5 py-2 rounded-pill">Start Shopping</a>
+        </div>
+    }
+</div>
