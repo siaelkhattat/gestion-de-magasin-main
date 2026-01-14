@@ -20,12 +20,42 @@ namespace gestion_de_magasin.Areas.Gerant.Controllers
         private readonly ApplicationDbContext _context;
         private readonly IWebHostEnvironment _hostEnvironment;
         private readonly ILogger<StockController> _logger;
+        private readonly gestion_de_magasin.Services.ICategorySuggestionService _categorySuggestion;
 
-        public StockController(ApplicationDbContext context, IWebHostEnvironment hostEnvironment, ILogger<StockController> logger)
+        public StockController(ApplicationDbContext context, IWebHostEnvironment hostEnvironment, ILogger<StockController> logger, gestion_de_magasin.Services.ICategorySuggestionService categorySuggestion)
         {
             _context = context;
             _hostEnvironment = hostEnvironment;
             _logger = logger;
+            _categorySuggestion = categorySuggestion;
+        }
+
+        [HttpGet]
+        public IActionResult SuggestCategory(string? name, string? description)
+        {
+            var cats = _context.Categories.ToList();
+            var suggestedId = _categorySuggestion.SuggestCategoryId(name, description, cats);
+            var suggested = suggestedId.HasValue ? cats.FirstOrDefault(c => c.CategorieId == suggestedId.Value) : null;
+            _logger.LogInformation("[AI] Category suggestion for name='{Name}' description='{Desc}' => {Suggestion}", name, description, suggested?.Nom ?? "None");
+            if (suggested == null)
+            {
+                var tokens = (name + " " + description).ToLowerInvariant().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                foreach (var c in cats)
+                {
+                    var text = (c.Nom + " " + c.Description).ToLowerInvariant();
+                    if (tokens.Any(t => text.Contains(t)))
+                    {
+                        suggested = c;
+                        break;
+                    }
+                }
+                _logger.LogInformation("[AI Fallback] Keyword match suggestion => {Suggestion}", suggested?.Nom ?? "None");
+            }
+            return Json(new
+            {
+                id = suggested?.CategorieId,
+                name = suggested?.Nom
+            });
         }
 
         // GET: Gerant/tock
@@ -66,6 +96,8 @@ namespace gestion_de_magasin.Areas.Gerant.Controllers
             // On charge les noms des fournisseurs pour la liste déroulante
             ViewData["FournisseurId"] = new SelectList(_context.Fournisseurs, "FournisseurId", "Nom");
             ViewData["CategorieId"] = new SelectList(_context.Categories, "CategorieId", "Nom");
+            ViewBag.Categories = _context.Categories.ToList();
+            ViewBag.SuggestedCategoryId = null;
             return View();
         }
 
@@ -112,7 +144,10 @@ namespace gestion_de_magasin.Areas.Gerant.Controllers
                     ModelState.AddModelError("Stock", "Le stock doit être supérieur à 0 pour que l'article apparaisse dans le magasin.");
                     ViewData["FournisseurId"] = new SelectList(_context.Fournisseurs, "FournisseurId", "Nom", article.FournisseurId);
                     ViewData["CategorieId"] = new SelectList(_context.Categories, "CategorieId", "Nom", article.CategorieId);
+                    ViewBag.Categories = _context.Categories.ToList();
                     _logger.LogWarning("Article creation blocked: Stock <= 0 for Nom={Nom}", article.Nom);
+                    var cats = _context.Categories.ToList();
+                    ViewBag.SuggestedCategoryId = _categorySuggestion.SuggestCategoryId(article.Nom, article.Description, cats);
                     return View(article);
                 }
                 if (article.FournisseurId == 0 || !_context.Fournisseurs.Any(f => f.FournisseurId == article.FournisseurId))
@@ -120,7 +155,10 @@ namespace gestion_de_magasin.Areas.Gerant.Controllers
                     ModelState.AddModelError("FournisseurId", "Veuillez sélectionner un fournisseur valide.");
                     ViewData["FournisseurId"] = new SelectList(_context.Fournisseurs, "FournisseurId", "Nom", article.FournisseurId);
                     ViewData["CategorieId"] = new SelectList(_context.Categories, "CategorieId", "Nom", article.CategorieId);
+                    ViewBag.Categories = _context.Categories.ToList();
                     _logger.LogWarning("Article creation blocked: Invalid FournisseurId={FournisseurId}", article.FournisseurId);
+                    var cats = _context.Categories.ToList();
+                    ViewBag.SuggestedCategoryId = _categorySuggestion.SuggestCategoryId(article.Nom, article.Description, cats);
                     return View(article);
                 }
 
@@ -154,12 +192,18 @@ namespace gestion_de_magasin.Areas.Gerant.Controllers
                     ModelState.AddModelError("", $"Erreur lors de la sauvegarde: {ex.Message}");
                     ViewData["FournisseurId"] = new SelectList(_context.Fournisseurs, "FournisseurId", "Nom", article.FournisseurId);
                     ViewData["CategorieId"] = new SelectList(_context.Categories, "CategorieId", "Nom", article.CategorieId);
+                    ViewBag.Categories = _context.Categories.ToList();
+                    var cats = _context.Categories.ToList();
+                    ViewBag.SuggestedCategoryId = _categorySuggestion.SuggestCategoryId(article.Nom, article.Description, cats);
                     return View(article);
                 }
             }
             ViewData["FournisseurId"] = new SelectList(_context.Fournisseurs, "FournisseurId", "Nom", article.FournisseurId);
             ViewData["CategorieId"] = new SelectList(_context.Categories, "CategorieId", "Nom", article.CategorieId);
+            ViewBag.Categories = _context.Categories.ToList();
             _logger.LogWarning("ModelState invalid; returning Create view for Nom={Nom}", article.Nom);
+            var categories = _context.Categories.ToList();
+            ViewBag.SuggestedCategoryId = _categorySuggestion.SuggestCategoryId(article.Nom, article.Description, categories);
             return View(article);
         }
     
@@ -178,6 +222,9 @@ namespace gestion_de_magasin.Areas.Gerant.Controllers
             }
             ViewData["FournisseurId"] = new SelectList(_context.Fournisseurs, "FournisseurId", "Nom", article.FournisseurId);
             ViewData["CategorieId"] = new SelectList(_context.Categories, "CategorieId", "Nom", article.CategorieId);
+            ViewBag.Categories = _context.Categories.ToList();
+            var catsEdit = _context.Categories.ToList();
+            ViewBag.SuggestedCategoryId = _categorySuggestion.SuggestCategoryId(article.Nom, article.Description, catsEdit);
             return View(article);
         }
 
@@ -216,6 +263,9 @@ namespace gestion_de_magasin.Areas.Gerant.Controllers
             }
             ViewData["FournisseurId"] = new SelectList(_context.Fournisseurs, "FournisseurId", "Nom", article.FournisseurId);
             ViewData["CategorieId"] = new SelectList(_context.Categories, "CategorieId", "Nom", article.CategorieId);
+            ViewBag.Categories = _context.Categories.ToList();
+            var catsPostEdit = _context.Categories.ToList();
+            ViewBag.SuggestedCategoryId = _categorySuggestion.SuggestCategoryId(article.Nom, article.Description, catsPostEdit);
             return View(article);
         }
 

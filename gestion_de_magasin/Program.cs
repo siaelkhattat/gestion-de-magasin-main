@@ -1,6 +1,7 @@
 
 using gestion_de_magasin.Data;
 using gestion_de_magasin.Models;
+using gestion_de_magasin.Services;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity.UI.Services;
@@ -31,6 +32,8 @@ builder.Services.AddControllersWithViews(options =>
 builder.Services.AddRazorPages(); 
 builder.Services.AddTransient<IEmailSender, EmailSender>();
 builder.Services.AddScoped<gestion_de_magasin.Services.ReportingService>();
+builder.Services.AddScoped<ICategorySuggestionService, CategorySuggestionService>();
+builder.Services.AddScoped<IReviewSentimentService, ReviewSentimentService>();
 
 // Session Configuration
 builder.Services.AddDistributedMemoryCache();

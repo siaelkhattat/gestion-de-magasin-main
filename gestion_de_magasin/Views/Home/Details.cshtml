@@ -134,6 +134,11 @@
                                             <i class="bi bi-star"></i>
                                         }
                                     </div>
+                                    @if (!string.IsNullOrEmpty(review.Sentiment))
+                                    {
+                                        var cls = review.Sentiment == "Positive" ? "bg-success" : review.Sentiment == "Negative" ? "bg-danger" : "bg-secondary";
+                                        <span class="badge @cls mb-2">@review.Sentiment</span>
+                                    }
                                     <p class="card-text">@review.Comment</p>
                                 </div>
                             </div>

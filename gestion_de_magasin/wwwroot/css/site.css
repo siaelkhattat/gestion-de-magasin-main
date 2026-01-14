@@ -295,6 +295,7 @@ a:hover {
     color: var(--text-main);
     font-weight: 500;
     transition: all 0.2s ease;
+    cursor: pointer;
 }
 .chip:hover {
     background: var(--surface-hover);

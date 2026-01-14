@@ -1,4 +1,4 @@
-﻿@*@model gestion_de_magasin.Models.Article
+@*@model gestion_de_magasin.Models.Article
 
 @{
     ViewData["Title"] = "Create";
@@ -104,6 +104,18 @@
                     <option value="">-- Sélectionner une catégorie --</option>
                 </select>
                 <span asp-validation-for="CategorieId" class="text-danger"></span>
+                <div id="aiSuggestion" class="mt-2"></div>
+                @if (ViewBag.SuggestedCategoryId != null && ViewBag.Categories != null)
+                {
+                    var cats = ViewBag.Categories as List<gestion_de_magasin.Models.Categorie>;
+                    var suggested = cats?.FirstOrDefault(c => c.CategorieId == (int)ViewBag.SuggestedCategoryId);
+                    if (suggested != null)
+                    {
+                        <div class="mt-2 text-muted">
+                            <span class="badge bg-info">Suggested category by AI: @suggested.Nom</span>
+                        </div>
+                    }
+                }
             </div>
         </div>
         <div class="row">
@@ -138,5 +150,41 @@
 
 @section Scripts {
     @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+    <script>
+        (function () {
+            const nameInput = document.querySelector('[name="Nom"]');
+            const descInput = document.querySelector('[name="Description"]');
+            const catSelect = document.querySelector('[name="CategorieId"]');
+            const suggestionBox = document.getElementById('aiSuggestion');
+            let timer;
+            function renderSuggestion(id, name) {
+                if (!id || !name) {
+                    suggestionBox.innerHTML = '';
+                    return;
+                }
+                catSelect.value = id;
+                suggestionBox.innerHTML = '<span class="badge bg-info me-2">Suggested and selected: ' + name + '</span>';
+            }
+            function fetchSuggestion() {
+                const name = nameInput ? nameInput.value : '';
+                const desc = descInput ? descInput.value : '';
+                if (!name && !desc) {
+                    renderSuggestion(null, null);
+                    return;
+                }
+                const url = '/Gerant/Stock/SuggestCategory?name=' + encodeURIComponent(name) + '&description=' + encodeURIComponent(desc);
+                fetch(url, { method: 'GET' })
+                    .then(r => r.json())
+                    .then(data => renderSuggestion(data.id, data.name))
+                    .catch(() => renderSuggestion(null, null));
+            }
+            function debounce() {
+                clearTimeout(timer);
+                timer = setTimeout(fetchSuggestion, 300);
+            }
+            if (nameInput) nameInput.addEventListener('input', debounce);
+            if (descInput) descInput.addEventListener('input', debounce);
+            fetchSuggestion();
+        })();
+    </script>
 }
-

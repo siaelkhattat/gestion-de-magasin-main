@@ -22,14 +22,21 @@
             </div>
         }
     </div>
+    <div class="mb-3">
+        <div class="input-group">
+            <span class="input-group-text"><i class="bi bi-search"></i></span>
+            <input type="text" id="smartSearch" class="form-control" placeholder="Rechercher produits (typos et synonymes supportés)">
+            <button class="btn btn-outline-secondary" type="button" id="clearSearchBtn">Effacer</button>
+        </div>
+    </div>
 
     @if (ViewBag.Categories != null)
     {
         <div class="category-chips d-flex align-items-center gap-2 mb-4 flex-wrap">
-            <span class="chip chip-active">All Categories</span>
+            <button type="button" class="chip chip-active" data-cat-id="all">All Categories</button>
             @foreach (var cat in (IEnumerable<gestion_de_magasin.Models.Categorie>)ViewBag.Categories)
             {
-                <span class="chip">@cat.Nom</span>
+                <button type="button" class="chip" data-cat-id="@cat.CategorieId">@cat.Nom</button>
             }
         </div>
     }
@@ -40,7 +47,7 @@
             @foreach (var item in Model)
             {
                 <div class="col">
-                    <div class="product-card h-100">
+                    <div class="product-card h-100" data-category-id="@item.CategorieId" data-name="@item.Nom.ToLowerInvariant()">
                         <div class="product-media">
                             @if (!string.IsNullOrEmpty(item.ImageUrl))
                             {
@@ -91,3 +98,84 @@
         </div>
     }
 </div>
+
+@section Scripts {
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const chips = document.querySelectorAll('.category-chips .chip');
+            const cards = document.querySelectorAll('.product-card');
+            const searchInput = document.getElementById('smartSearch');
+            const clearBtn = document.getElementById('clearSearchBtn');
+            const synonyms = {
+                phone: ['telephone','portable','smartphone'],
+                tv: ['television','écran'],
+                laptop: ['ordinateur','pc','notebook'],
+                fridge: ['réfrigérateur','frigo'],
+                shoes: ['chaussures','souliers']
+            };
+            chips.forEach(chip => {
+                chip.addEventListener('click', function () {
+                    chips.forEach(c => c.classList.remove('chip-active'));
+                    this.classList.add('chip-active');
+                    const cat = this.getAttribute('data-cat-id');
+                    cards.forEach(card => {
+                        const cardCat = card.getAttribute('data-category-id');
+                        const show = (cat === 'all') || (cardCat && cardCat === cat);
+                        card.parentElement.style.display = show ? 'block' : 'none';
+                    });
+                });
+            });
+            function norm(s) { return (s || '').toLowerCase().trim(); }
+            function levenshtein(a, b) {
+                const m = [];
+                for (let i = 0; i <= a.length; i++) { m[i] = [i]; }
+                for (let j = 0; j <= b.length; j++) { m[0][j] = j; }
+                for (let i = 1; i <= a.length; i++) {
+                    for (let j = 1; j <= b.length; j++) {
+                        const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+                        m[i][j] = Math.min(
+                            m[i - 1][j] + 1,
+                            m[i][j - 1] + 1,
+                            m[i - 1][j - 1] + cost
+                        );
+                    }
+                }
+                return m[a.length][b.length];
+            }
+            function expand(term) {
+                const base = [term];
+                Object.keys(synonyms).forEach(k => {
+                    if (term.includes(k)) base.push(...synonyms[k]);
+                });
+                return base;
+            }
+            function searchAndFilter() {
+                const q = norm(searchInput.value);
+                cards.forEach(card => {
+                    const name = norm(card.getAttribute('data-name'));
+                    if (!q) {
+                        card.parentElement.style.display = 'block';
+                        return;
+                    }
+                    const terms = expand(q);
+                    let match = false;
+                    for (const t of terms) {
+                        if (name.includes(t)) { match = true; break; }
+                        const dist = levenshtein(name, t);
+                        if (dist <= 2) { match = true; break; }
+                    }
+                    card.parentElement.style.display = match ? 'block' : 'none';
+                });
+            }
+            if (searchInput) {
+                searchInput.addEventListener('input', searchAndFilter);
+            }
+            if (clearBtn) {
+                clearBtn.addEventListener('click', function () {
+                    searchInput.value = '';
+                    searchAndFilter();
+                });
+            }
+        });
+    </script>
+}

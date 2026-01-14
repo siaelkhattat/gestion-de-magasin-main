@@ -6,7 +6,6 @@ namespace gestion_de_magasin.Data
     {
         public Task SendEmailAsync(string email, string subject, string htmlMessage)
         {
-            // On ne fait rien, juste pour que ça ne plante plus
             return Task.CompletedTask;
         }
     }

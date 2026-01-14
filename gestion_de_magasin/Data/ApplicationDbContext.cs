@@ -30,7 +30,7 @@ namespace gestion_de_magasin.Data
         {
             base.OnModelCreating(builder);
 
-            // Configure Review relationships
+            //  Review relationships
             builder.Entity<Review>()
                 .HasOne(r => r.Article)
                 .WithMany(a => a.Reviews)
@@ -43,7 +43,7 @@ namespace gestion_de_magasin.Data
                 .HasForeignKey(r => r.UserId)
                 .OnDelete(DeleteBehavior.Cascade);
 
-            // Configure Commande relationships
+            //  Commande relationships
             builder.Entity<Commande>()
                 .HasOne(c => c.Client)
                 .WithMany(u => u.Commandes)
@@ -56,7 +56,7 @@ namespace gestion_de_magasin.Data
                 .HasForeignKey(c => c.VendeurId)
                 .OnDelete(DeleteBehavior.SetNull);
 
-            // Configure StockMovement relationships
+            //  StockMovement relationships
             builder.Entity<StockMovement>()
                 .HasOne(sm => sm.Article)
                 .WithMany(a => a.StockMovements)
@@ -69,14 +69,14 @@ namespace gestion_de_magasin.Data
                 .HasForeignKey(sm => sm.CommandeId)
                 .OnDelete(DeleteBehavior.SetNull);
 
-            // Configure Article relationships
+            //  Article relationships
             builder.Entity<Article>()
                 .HasOne(a => a.Categorie)
                 .WithMany(c => c.Articles)
                 .HasForeignKey(a => a.CategorieId)
                 .OnDelete(DeleteBehavior.SetNull);
 
-            // Configure CommandeLigne relationships
+            //  CommandeLigne relationships
             builder.Entity<CommandeLigne>()
                 .HasOne(cl => cl.Commande)
                 .WithMany(c => c.Lignes)
@@ -89,14 +89,14 @@ namespace gestion_de_magasin.Data
                 .HasForeignKey(cl => cl.ArticleId)
                 .OnDelete(DeleteBehavior.Restrict);
 
-            // Configure Paiement relationship
+            //  Paiement relationship
             builder.Entity<Paiement>()
                 .HasOne(p => p.Commande)
                 .WithOne(c => c.Paiement)
                 .HasForeignKey<Paiement>(p => p.CommandeId)
                 .OnDelete(DeleteBehavior.Cascade);
 
-            // Configure PurchaseOrder relationships
+            //  PurchaseOrder relationships
             builder.Entity<PurchaseOrder>()
                 .HasOne(po => po.Fournisseur)
                 .WithMany()
@@ -121,7 +121,7 @@ namespace gestion_de_magasin.Data
                 .HasForeignKey(pol => pol.ArticleId)
                 .OnDelete(DeleteBehavior.Restrict);
 
-            // Configure StockReservation relationships
+            //  StockReservation relationships
             builder.Entity<StockReservation>()
                 .HasOne(sr => sr.Article)
                 .WithMany()

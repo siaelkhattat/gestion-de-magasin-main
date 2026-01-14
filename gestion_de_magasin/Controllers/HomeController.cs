@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using gestion_de_magasin.Data;
 using gestion_de_magasin.Models;
+using gestion_de_magasin.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity;
@@ -13,12 +14,14 @@ namespace gestion_de_magasin.Controllers
         private readonly ILogger<HomeController> _logger;
         private readonly ApplicationDbContext _context;
         private readonly UserManager<ApplicationUser> _userManager;
+        private readonly IReviewSentimentService _sentiment;
 
-        public HomeController(ILogger<HomeController> logger, ApplicationDbContext context, UserManager<ApplicationUser> userManager)
+        public HomeController(ILogger<HomeController> logger, ApplicationDbContext context, UserManager<ApplicationUser> userManager, IReviewSentimentService sentiment)
         {
             _logger = logger;
             _context = context;
             _userManager = userManager;
+            _sentiment = sentiment;
         }
 
         public async Task<IActionResult> Index()
@@ -77,6 +80,7 @@ namespace gestion_de_magasin.Controllers
             var user = await _userManager.GetUserAsync(User);
             if (user == null) return Challenge();
 
+            _logger.LogInformation("[Review] New review input: ArticleId={ArticleId}, UserId={UserId}, Rating={Rating}, Comment='{Comment}'", articleId, user.Id, rating, comment);
             var review = new Review
             {
                 ArticleId = articleId,
@@ -85,6 +89,14 @@ namespace gestion_de_magasin.Controllers
                 Comment = comment,
                 Date = DateTime.Now
             };
+            var sentiment = _sentiment.Classify(comment);
+            if (sentiment == "Neutral")
+            {
+                if (rating >= 4) sentiment = "Positive";
+                else if (rating <= 2) sentiment = "Negative";
+            }
+            review.Sentiment = sentiment;
+            _logger.LogInformation("[Review] Classified sentiment: {Sentiment} (rating={Rating})", review.Sentiment, rating);
 
             _context.Reviews.Add(review);
             await _context.SaveChangesAsync();

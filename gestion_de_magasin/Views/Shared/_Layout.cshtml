@@ -80,7 +80,7 @@
                                 <a class="nav-link position-relative" asp-controller="Cart" asp-action="Index">
                                     <i class="bi bi-cart3 fs-5"></i>
                                     <span class="position-absolute top-10 start-100 translate-middle badge rounded-pill bg-danger" style="font-size: 0.6rem;">
-                                        @Context.Session.GetInt32("CartCount") ?? 0
+                                        @(Context.Session.GetInt32("CartCount") ?? 0)
                                     </span>
                                 </a>
                             </li>

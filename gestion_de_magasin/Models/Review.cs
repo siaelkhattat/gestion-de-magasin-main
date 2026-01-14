@@ -19,6 +19,8 @@ namespace gestion_de_magasin.Models
         [Range(1, 5)]
         public int Rating { get; set; }
 
+        public string Sentiment { get; set; } = "Neutral";
+
         public DateTime Date { get; set; } = DateTime.Now;
     }
 }
